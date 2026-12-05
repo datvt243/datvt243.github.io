@@ -74,9 +74,26 @@ else
 fi
 
 # 4. Local gate — build/test fail stops; baseline rows only report
+# Node outside package.json engines.node → the gate result means nothing
+range=$(node -p "(require('./package.json').engines || {}).node || ''")
+if [ -n "$range" ]; then
+  ok=$(node -e 'try { process.stdout.write(String(require(process.argv[1]).satisfies(process.version, process.argv[2]))) } catch (e) { process.stdout.write("unknown") }' \
+    "$(npm root -g)/npm/node_modules/semver" "$range")
+  case $ok in
+    true) ;;
+    false) die "node $(node -v) is outside engines.node \"$range\" — switch first (nvm use / .nvmrc), nothing pushed" ;;
+    *) echo "release: warning — could not check node $(node -v) against engines.node \"$range\"" >&2 ;;
+  esac
+fi
+# Full gate output goes to a log outside the repo: tool output gets truncated, the log keeps the cause
+gate_log=$(mktemp "${TMPDIR:-/tmp}/release-gate.XXXXXX")
 for cmd in "${RELEASE_GATE[@]}"; do
-  echo "gate: $cmd"
-  bash -c "$cmd" || die "gate failed: $cmd — nothing pushed, no PR, no tag"
+  echo "gate: $cmd" | tee -a "$gate_log"
+  if ! bash -c "$cmd" >>"$gate_log" 2>&1; then
+    tail -n 40 "$gate_log"
+    die "gate failed: $cmd — full output: $gate_log — nothing pushed, no PR, no tag"
+  fi
+  echo "gate: $cmd ok"
 done
 for cmd in "${RELEASE_REPORT_ONLY[@]+"${RELEASE_REPORT_ONLY[@]}"}"; do
   echo "report-only: $cmd"
