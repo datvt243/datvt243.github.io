@@ -15,6 +15,20 @@ own. It calls the `worker` skill (`.claude/skills/worker/SKILL.md`) exactly
 1. **[added 2026-09-12] Resolve issue + checkout branch** (runs BEFORE any
    worker command):
    1. **Resolve issue**:
+      - Arg holds 2-3 `#<n>` → run the whole of `/todo` once per issue,
+        in order, each on its own branch — never mix issues in one
+        implementer pass.
+      - Arg holds more than 3 `#<n>` → size the work before any of it
+        (one session's cost grows with calls × context):
+        `gh issue view` each, score it — a `size:`/`effort:` label wins
+        (S=1, M=2, L=3, XL=5); else `fix` whose feature has a
+        `doctrine/features/` doc = 1, `fix` without one (analyst
+        backfill) = 2, `feat` = 3. Print the table (issue, type, score).
+        Take issues in the given order while the running total ≤ 4
+        (always at least the first), run the whole of `/todo` once per
+        taken issue, each on its own branch — never mix issues in one
+        implementer pass. Then stop and print one `/todo #<n>` line per
+        issue left, to run after `/clear`.
       - Arg matches `^#?\d+$` (issue mode) → `gh issue view <number> --json
         number,title,url`. Not found / `gh` not authenticated → stop, report
         the real error verbatim, don't keep guessing.

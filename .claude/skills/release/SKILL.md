@@ -16,9 +16,11 @@ Never re-implement or skip its steps by hand. Gate commands come from
    it waits on CI). Print its output verbatim.
 2. No arg = `minor` (or inferred from Conventional Commits when
    `RELEASE_AUTO_BUMP=true`). Pass `patch`/`major` explicitly otherwise.
-3. Exit 1 = stopped (dirty tree, invalid bump, gate failed, red CI, merge
-   blocked, tag exists): report the real output, don't retry with workarounds, never
-   `--force`/direct push/force-merge.
+3. Exit 1 = stopped (dirty tree, invalid bump, Node outside `engines`,
+   gate failed, red CI, merge blocked, tag exists): report the real output,
+   don't retry with workarounds, never `--force`/direct push/force-merge.
+   Gate failed → read the log path it prints (`grep -nE 'FAIL|●|Tests:'`
+   for jest) and report the failing test, not just "gate failed".
 4. Exit 0: relay its final report (version, tag, PR URLs, deploy, issues).
 
 `main` only ever receives code through this script — no direct push, no
